@@ -1,7 +1,7 @@
-CREATE DATABASE IF NOT EXISTS pindahan_kos_balunijuk
+CREATE DATABASE IF NOT EXISTS jasa_pindahan_kos_balunijuk
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
-USE pindahan_kos_balunijuk;
+USE jasa_pindahan_kos_balunijuk;
 
 CREATE TABLE IF NOT EXISTS services (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS bookings (
   phone VARCHAR(30) NOT NULL,
   origin_address VARCHAR(500) NOT NULL,
   destination_address VARCHAR(500) NOT NULL,
+  origin_lat DECIMAL(10, 7) NULL,
+  origin_lng DECIMAL(10, 7) NULL,
+  destination_lat DECIMAL(10, 7) NULL,
+  destination_lng DECIMAL(10, 7) NULL,
+  distance_km DECIMAL(8, 2) NULL,
   move_date DATE NOT NULL,
   service_id INT UNSIGNED NULL,
   package_id INT UNSIGNED NULL,

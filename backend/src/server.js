@@ -6,7 +6,12 @@ import pool from './db.js';
 const app = express();
 const port = Number(process.env.PORT || 4000);
 
-app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173' }));
+app.use(
+  cors({
+    origin: ['http://localhost:5173', 'http://localhost:5174'],
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '20kb' }));
 
 app.get('/api/health', async (_req, res, next) => {
@@ -66,18 +71,23 @@ app.get('/api/guides', async (_req, res, next) => {
 });
 
 app.post('/api/bookings', async (req, res, next) => {
-  const {
-    bookingType,
-    customerName,
-    phone,
-    originAddress,
-    destinationAddress,
-    moveDate,
-    serviceId,
-    packageId,
-    crewCount,
-    notes
-  } = req.body ?? {};
+const {
+  customerName,
+  phone,
+  originAddress,
+  destinationAddress,
+  moveDate,
+  bookingType,
+  serviceId,
+  crewCount,
+  packageId,
+  notes,
+  originLat,
+  originLng,
+  destinationLat,
+  destinationLng,
+  distanceKm,
+} = req.body;
 
   const validTypes = ['crew', 'package'];
   const validText = (value, maxLength) =>

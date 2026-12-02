@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import MapBalunijuk from './MapBalunijuk.jsx';
+import 'leaflet/dist/leaflet.css';
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Box, Check,
   Clock3, Leaf, MapPin, Menu, PackageCheck, ShieldCheck,
@@ -48,9 +50,22 @@ function App() {
     customerName: '', phone: '', originAddress: '', destinationAddress: '',
     moveDate: '', notes: ''
   });
-  const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState(null);
-  const [apiWarning, setApiWarning] = useState(false);
+  const [modeTitik, setModeTitik] = useState('pickup');
+const [rutePeta, setRutePeta] = useState({
+  pickup: [-2.075, 106.135],
+  destination: [-2.082, 106.142],
+  distanceKm: 1.1,
+});
+const [apiWarning, setApiWarning] = useState('');
+const [notice, setNotice] = useState('');
+const [submitting, setSubmitting] = useState(false);
+const handleRuteBerubah = (dataRute) => {
+  setRutePeta(dataRute);
+  setForm((prev) => ({
+    ...prev,
+    distanceKm: dataRute.distanceKm,
+  }));
+};
 
   useEffect(() => {
     const load = async (path, setter, transform = (data) => data) => {
@@ -90,7 +105,12 @@ function App() {
       bookingType,
       serviceId: bookingType === 'crew' ? Number(selectedService) : undefined,
       crewCount: bookingType === 'crew' ? Number(crewCount) : undefined,
-      packageId: bookingType === 'package' ? Number(selectedPackage) : undefined
+      packageId: bookingType === 'package' ? Number(selectedPackage) : undefined,
+      originLat: rutePeta.pickup?.[0] ?? null,
+      originLng: rutePeta.pickup?.[1] ?? null,
+      destinationLat: rutePeta.destination?.[0] ?? null,
+      destinationLng: rutePeta.destination?.[1] ?? null,
+      distanceKm: rutePeta.distanceKm ?? null,
     };
 
     try {
@@ -252,6 +272,13 @@ function App() {
                 <label className="field-label">Nomor WhatsApp<input required maxLength="30" name="phone" type="tel" value={form.phone} onChange={updateForm} placeholder="08xx xxxx xxxx" className="field-input" /></label>
                 <label className="field-label sm:col-span-2">Alamat jemput<input required maxLength="500" name="originAddress" value={form.originAddress} onChange={updateForm} placeholder="Nama kos, jalan, dan patokan" className="field-input" /></label>
                 <label className="field-label sm:col-span-2">Alamat tujuan<input required maxLength="500" name="destinationAddress" value={form.destinationAddress} onChange={updateForm} placeholder="Alamat tujuan pindahan" className="field-input" /></label>
+                <div className="sm:col-span-2">
+                  <MapBalunijuk
+                    rutePeta={rutePeta}
+                    modeTitik={modeTitik}
+                    onRuteBerubah={setRutePeta}
+                  />
+                </div>
                 <label className="field-label">Tanggal pindahan<input required min={minMoveDate} name="moveDate" type="date" value={form.moveDate} onChange={updateForm} className="field-input" /></label>
                 {bookingType === 'crew' ? <>
                   <label className="field-label">Jenis armada<select value={selectedService} onChange={(event) => setSelectedService(event.target.value)} className="field-input">{services.map((service) => <option key={service.id} value={service.id}>{service.name} · {rupiah(service.base_price)}</option>)}</select></label>
@@ -278,5 +305,4 @@ function App() {
     </div>
   );
 }
-
 export default App;
