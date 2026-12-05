@@ -28,9 +28,10 @@ Persyaratan: Node.js 18+, npm, dan MySQL 8.0.16+ (mendukung validasi `CHECK`).
 - Halaman layanan dengan tarif dasar armada/kru, paket pindahan kos, promo, dan panduan pindahan sekitar Balunijuk.
 - Form pemesanan armada/kru atau paket, dengan alamat asal/tujuan, tanggal, kontak, dan catatan.
 - API untuk membaca layanan, paket, promo/panduan, serta menyimpan pemesanan.
-- Status pemesanan `pending` tersedia untuk alur konfirmasi admin berikutnya.
+- Login JWT dengan peran Pengguna/Admin; dashboard Admin untuk melihat pesanan dan mengubah statusnya.
+- Halaman login menjadi tampilan awal; Admin yang berhasil masuk langsung ke dashboard pesanan, sementara Pengguna masuk ke beranda setelah sesi diverifikasi.
 - Skema MySQL menyimpan katalog layanan, paket, promo, panduan, pelanggan/pemesanan, dan detail tarif saat pemesanan dibuat.
 
 ## Pengembangan berikutnya
 
-Fitur yang diperlukan untuk operasional penuh: dashboard admin untuk mengelola harga dan konten, konfirmasi/penjadwalan kru dan armada, notifikasi WhatsApp, pembayaran dan bukti transaksi, pelacakan status pesanan, kalender ketersediaan armada, serta laporan pemesanan. Integrasi pembayaran/notifikasi perlu kredensial penyedia dan aturan operasional yang dipilih sebelum diaktifkan.
+Fitur yang diperlukan untuk operasional penuh: pengelolaan harga dan konten, konfirmasi/penjadwalan kru dan armada, notifikasi WhatsApp, pembayaran dan bukti transaksi, pelacakan status pesanan, kalender ketersediaan armada, serta laporan pemesanan. Integrasi pembayaran/notifikasi perlu kredensial penyedia dan aturan operasional yang dipilih sebelum diaktifkan.

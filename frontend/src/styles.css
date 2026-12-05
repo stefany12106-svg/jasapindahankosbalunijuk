@@ -23,6 +23,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .mobile-link { border-radius: 12px; padding: 11px 12px; font-size: 13px; color: #68756b; }
 .mobile-link:hover { background: #eef0e9; }
 .hero-section { isolation: isolate; }
+.page-view-enter { animation: view-enter .24s ease-out both; }
+@keyframes view-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .hero-leaf { position: absolute; z-index: -1; width: 220px; height: 100px; border-radius: 100% 0 100% 0; background: #e9eee5; opacity: .58; transform: rotate(-31deg); }
 .hero-leaf-one { top: 37px; right: 11%; }
 .hero-leaf-two { top: 135px; right: 4%; width: 120px; height: 60px; transform: rotate(25deg); opacity: .4; }
@@ -47,6 +49,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .field-input::placeholder { color: #a7ada4; }
 .field-input:focus { border-color: #84937c; box-shadow: 0 0 0 3px #84937c1a; }
 .field-input option { color: #344c3c; }
+.map-canvas { background-color: #f2f1e9; background-image: linear-gradient(#2946380c 1px, transparent 1px), linear-gradient(90deg, #2946380c 1px, transparent 1px); background-size: 32px 32px; }
+.custom-map-marker { border: 0 !important; background: transparent !important; }
+.map-place-marker { display: grid !important; place-items: center; border: 0 !important; background: transparent !important; }
+.map-place-marker span { display: block; width: 12px; height: 12px; border: 3px solid #fbfaf6; border-radius: 50%; background: #9a8064; box-shadow: 0 1px 5px #29382f70; }
+.leaflet-tooltip.map-place-tooltip, .leaflet-tooltip.map-point-tooltip { border: 1px solid #dfe5da; border-radius: 9px; background: rgba(251, 250, 246, .96); padding: 5px 8px; color: #29382f; font-size: 10px; font-weight: 700; box-shadow: 0 4px 12px #29382f1f; }
+.leaflet-tooltip.map-point-tooltip { border-color: #294638; background: #294638; color: #fff; }
+.leaflet-tooltip.map-place-tooltip::before, .leaflet-tooltip.map-point-tooltip::before { display: none; }
+.map-tile-notice { position: absolute; z-index: 1000; right: 12px; bottom: 12px; left: 12px; display: flex; align-items: center; gap: 8px; border: 1px solid #dfe5da; border-radius: 12px; background: rgba(251, 250, 246, .94); padding: 9px 12px; color: #294638; font-size: 11px; box-shadow: 0 8px 24px rgba(41, 56, 47, .12); pointer-events: none; }
 @media (max-width: 640px) {
   .hero-leaf-one { right: -40px; }
   .hero-leaf-two { right: -10px; }
