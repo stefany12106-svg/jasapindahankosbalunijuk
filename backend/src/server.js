@@ -147,23 +147,23 @@ app.get('/api/guides', async (_req, res, next) => {
 });
 
 app.post('/api/bookings', async (req, res, next) => {
-const {
-  customerName,
-  phone,
-  originAddress,
-  destinationAddress,
-  moveDate,
-  bookingType,
-  serviceId,
-  crewCount,
-  packageId,
-  notes,
-  originLat,
-  originLng,
-  destinationLat,
-  destinationLng,
-  distanceKm,
-} = req.body || {};
+  const {
+    customerName,
+    phone,
+    originAddress,
+    destinationAddress,
+    moveDate,
+    bookingType,
+    serviceId,
+    crewCount,
+    packageId,
+    notes,
+    originLat,
+    originLng,
+    destinationLat,
+    destinationLng,
+    distanceKm,
+  } = req.body || {};
 
   const validTypes = ['crew', 'package'];
   const validText = (value, maxLength) =>
