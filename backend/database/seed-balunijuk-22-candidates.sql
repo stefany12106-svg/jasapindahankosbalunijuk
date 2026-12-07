@@ -1,0 +1,26 @@
+INSERT IGNORE INTO map_locations
+  (slug, name, category, address, plus_code, district, regency, latitude, longitude,
+   label_direction, needs_pin_verification, is_active)
+VALUES
+  ('wisma-ubb', 'Wisma UBB', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('nauli-kos', 'NAULI KOS', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('beta-kost-balunijuk', 'Beta Kost Balunijuk', 'kost', 'Gang Hasan Basri, RT.1, Dusun 1, Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kost-putri-diana', 'Kost Putri Diana', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kost-an-berkah-syariah-ubbe', 'Kost an Berkah Syariah UBBe', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kost-graha-8', 'Kost Graha 8', 'kost', 'Jl. Raya Desa Balunijuk, Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kost-serena', 'Kost Serena', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kost-bali-kencana', 'KOST BALI KENCANA', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('glory-kost-putri', 'Glory Kost Putri', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kost-an-helen-dahlia', 'Kost-an Helen Dahlia', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kos-orange', 'Kos Orange', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kos-zamzam', 'Kos Zamzam', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kos-green-paz', 'Kos GREEN PAZ', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('wisma-ubebe', 'Wisma Ubebe', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('penginapan-galeyo', 'Penginapan Galeyo', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('bintang-dormitory', 'Bintang Dormitory', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kos-putri-bekawan', 'Kos Putri Bekawan', 'kost', 'Gg. Manggis No.22, Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('fera-kos', 'Fera Kos', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kos-bali-asri', 'KOS BALI ASRI', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('kost-putri-ahelia', 'Kost Putri Ahelia', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1),
+  ('kost-putri-leni', 'Kost Putri Leni', 'kost', 'Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'top', 1, 1),
+  ('al-ibra-kost', 'Al-Ibra Kost', 'kost', 'Jl. Raya Desa Balunijuk, Balun Ijuk, Kecamatan Merawang, Kabupaten Bangka', NULL, 'Merawang', 'Kabupaten Bangka', NULL, NULL, 'bottom', 1, 1);

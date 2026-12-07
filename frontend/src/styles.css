@@ -49,14 +49,26 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .field-input::placeholder { color: #a7ada4; }
 .field-input:focus { border-color: #84937c; box-shadow: 0 0 0 3px #84937c1a; }
 .field-input option { color: #344c3c; }
-.map-canvas { background-color: #f2f1e9; background-image: linear-gradient(#2946380c 1px, transparent 1px), linear-gradient(90deg, #2946380c 1px, transparent 1px); background-size: 32px 32px; }
-.custom-map-marker { border: 0 !important; background: transparent !important; }
+.map-frame { overflow: hidden; border: 1px solid #dfe5da; border-radius: 14px; background: #f2f1e9; }
+.map-canvas { background-color: #e8ecdf; }
+.map-canvas .leaflet-tile { filter: none; }
+.map-google-canvas { width: 100%; height: 100%; background: #e8ecdf; }
+.map-google-label { max-width: 260px; overflow: hidden; border: 1px solid #dfe5da; border-radius: 999px; background: #fffdf8; padding: 6px 10px; color: #29382f; font-size: 12px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 3px 12px rgba(41, 56, 47, .24); }
+.map-google-label-route { border-color: #fff; background: #294638; color: #fff; }
+.map-google-error { position: absolute; z-index: 1100; top: 12px; right: 12px; max-width: calc(100% - 24px); border: 1px solid #eadfc7; border-radius: 12px; background: rgba(255, 251, 243, .97); padding: 10px 12px; color: #806d4d; font-size: 11px; line-height: 1.5; box-shadow: 0 8px 24px rgba(41, 56, 47, .12); }
+.custom-map-marker { border: 0 !important; background: transparent !important; filter: drop-shadow(0 2px 3px #29382f40); }
 .map-place-marker { display: grid !important; place-items: center; border: 0 !important; background: transparent !important; }
-.map-place-marker span { display: block; width: 12px; height: 12px; border: 3px solid #fbfaf6; border-radius: 50%; background: #9a8064; box-shadow: 0 1px 5px #29382f70; }
+.map-place-marker span { display: block; width: 14px; height: 14px; border: 3px solid #fff; border-radius: 50%; background: #3d6845; box-shadow: 0 1px 5px #29382f70; }
+.map-place-marker-selected span { width: 19px; height: 19px; border-width: 4px; background: #294638; box-shadow: 0 0 0 4px #29463840, 0 2px 8px #29382f70; }
 .leaflet-tooltip.map-place-tooltip, .leaflet-tooltip.map-point-tooltip { border: 1px solid #dfe5da; border-radius: 9px; background: rgba(251, 250, 246, .96); padding: 5px 8px; color: #29382f; font-size: 10px; font-weight: 700; box-shadow: 0 4px 12px #29382f1f; }
 .leaflet-tooltip.map-point-tooltip { border-color: #294638; background: #294638; color: #fff; }
 .leaflet-tooltip.map-place-tooltip::before, .leaflet-tooltip.map-point-tooltip::before { display: none; }
-.map-tile-notice { position: absolute; z-index: 1000; right: 12px; bottom: 12px; left: 12px; display: flex; align-items: center; gap: 8px; border: 1px solid #dfe5da; border-radius: 12px; background: rgba(251, 250, 246, .94); padding: 9px 12px; color: #294638; font-size: 11px; box-shadow: 0 8px 24px rgba(41, 56, 47, .12); pointer-events: none; }
+.map-legend { position: absolute; z-index: 450; bottom: 12px; left: 12px; display: grid; gap: 7px; border: 1px solid #e3e7df; border-radius: 12px; background: rgba(255, 255, 255, .96); padding: 10px 12px; color: #29382f; font-size: 10px; font-weight: 600; box-shadow: 0 5px 16px #29382f24; pointer-events: none; }
+.map-legend-item { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.map-legend-dot { display: inline-block; width: 11px; height: 11px; flex: 0 0 auto; border: 2px solid #fff; border-radius: 999px; box-shadow: 0 0 0 1px #29382f26, 0 1px 3px #29382f33; }
+.map-legend-pickup { background: #294638; }
+.map-legend-destination { background: #9a704a; }
+.map-tile-notice { position: absolute; z-index: 1100; top: 12px; right: 12px; display: flex; max-width: calc(100% - 24px); align-items: center; gap: 8px; border: 1px solid #dfe5da; border-radius: 12px; background: rgba(255, 255, 255, .96); padding: 9px 12px; color: #294638; font-size: 11px; box-shadow: 0 8px 24px rgba(41, 56, 47, .12); pointer-events: none; }
 @media (max-width: 640px) {
   .hero-leaf-one { right: -40px; }
   .hero-leaf-two { right: -10px; }

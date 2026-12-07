@@ -59,6 +59,40 @@ CREATE TABLE IF NOT EXISTS moving_guides (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS map_locations (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  category ENUM('kost', 'landmark') NOT NULL,
+  address VARCHAR(500) NOT NULL,
+  plus_code VARCHAR(20) NULL,
+  district VARCHAR(100) NULL,
+  regency VARCHAR(120) NULL,
+  latitude DECIMAL(10, 7) NULL,
+  longitude DECIMAL(10, 7) NULL,
+  price DECIMAL(12, 2) UNSIGNED NULL,
+  amenities_json JSON NULL,
+  photo_url VARCHAR(1000) NULL,
+  owner_contact VARCHAR(80) NULL,
+  label_direction ENUM('top', 'bottom') NOT NULL DEFAULT 'top',
+  needs_pin_verification BOOLEAN NOT NULL DEFAULT TRUE,
+  geocoding_status ENUM('pending', 'found', 'not_found', 'ambiguous', 'manual_verified') NOT NULL DEFAULT 'pending',
+  geocoding_reason VARCHAR(255) NULL,
+  geocoding_checked_at TIMESTAMP NULL DEFAULT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_map_location_coordinates CHECK (
+    (latitude IS NULL AND longitude IS NULL)
+    OR
+    (latitude IS NOT NULL AND longitude IS NOT NULL
+      AND latitude BETWEEN -90 AND 90
+      AND longitude BETWEEN -180 AND 180)
+  ),
+  INDEX idx_map_locations_category_active (category, is_active),
+  INDEX idx_map_locations_region_active (regency, is_active)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS bookings (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   booking_type ENUM('crew', 'package') NOT NULL,

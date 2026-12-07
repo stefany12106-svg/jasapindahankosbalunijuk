@@ -4,6 +4,7 @@ import express from 'express';
 import pool from './db.js';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { geocodeMapLocations } from './map-geocoder.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'rahasia-pindah-teduh-dev';
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
@@ -22,6 +23,35 @@ function calculateDistanceKm(originLat, originLng, destinationLat, destinationLn
     Math.sin(deltaLng / 2) ** 2;
   const clampedHaversine = Math.min(1, Math.max(0, haversine));
   return Number((6371 * 2 * Math.atan2(Math.sqrt(clampedHaversine), Math.sqrt(1 - clampedHaversine))).toFixed(2));
+}
+
+function normalizeCoordinate(value, minimum, maximum) {
+  if (value == null) return { valid: true, value: null };
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum || value > maximum) {
+    return { valid: false, value: null };
+  }
+
+  const roundedValue = Number(value.toFixed(7));
+  return { valid: true, value: Object.is(roundedValue, -0) ? 0 : roundedValue };
+}
+
+function normalizeCoordinatePair(latitude, longitude) {
+  if (latitude == null && longitude == null) {
+    return { valid: true, latitude: null, longitude: null };
+  }
+
+  const normalizedLatitude = normalizeCoordinate(latitude, -90, 90);
+  const normalizedLongitude = normalizeCoordinate(longitude, -180, 180);
+  if (!normalizedLatitude.valid || !normalizedLongitude.valid ||
+      normalizedLatitude.value == null || normalizedLongitude.value == null) {
+    return { valid: false, latitude: null, longitude: null };
+  }
+
+  return {
+    valid: true,
+    latitude: normalizedLatitude.value,
+    longitude: normalizedLongitude.value,
+  };
 }
 
 if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
@@ -146,6 +176,193 @@ app.get('/api/guides', async (_req, res, next) => {
   }
 });
 
+app.get('/api/locations', requireAuth, async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT slug, name, category, address, plus_code, district, regency, latitude, longitude,
+              label_direction, needs_pin_verification, geocoding_status, geocoding_reason,
+              geocoding_checked_at
+       FROM map_locations
+       WHERE is_active = 1
+       ORDER BY category, name`
+    );
+    return res.json(rows);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/locations/geocode', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const report = await geocodeMapLocations(pool);
+    console.info(
+      `Nominatim geocoding selesai: ${report.found} ditemukan, ${report.notFound} tidak ditemukan, ${report.ambiguous} ambigu.`
+    );
+    return res.json(report);
+  } catch (error) {
+    console.error('Proses geocoding lokasi kos gagal.', error);
+    return res.status(error.statusCode || 503).json({
+      message: error.message || 'Layanan Nominatim tidak dapat memproses geocoding.',
+    });
+  }
+});
+
+app.put('/api/locations/:slug', requireAuth, requireAdmin, async (req, res, next) => {
+  const { slug } = req.params;
+  const body = req.body || {};
+  const {
+    name,
+    category,
+    address,
+    plusCode = null,
+    district = null,
+    regency = null,
+    latitude,
+    longitude,
+    price = null,
+    amenities = [],
+    photoUrl = null,
+    ownerContact = null,
+    labelDirection = 'top',
+  } = body;
+  const hasLatitude = Object.prototype.hasOwnProperty.call(body, 'latitude');
+  const hasLongitude = Object.prototype.hasOwnProperty.call(body, 'longitude');
+  const coordinates = normalizeCoordinatePair(latitude, longitude);
+  const geocodingStatus = coordinates.latitude == null ? 'pending' : 'manual_verified';
+  const validText = (value, maxLength) =>
+    typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
+  const validOptionalText = (value, maxLength) =>
+    value == null || (typeof value === 'string' && value.trim().length <= maxLength);
+  const validPrice = price == null ||
+    (typeof price === 'number' && Number.isFinite(price) && price >= 0 && price <= 9999999999.99);
+
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+      !validText(name, 120) ||
+      !['kost', 'landmark'].includes(category) ||
+      !validText(address, 500) ||
+      !validOptionalText(plusCode, 20) ||
+      !validOptionalText(district, 100) ||
+      !validOptionalText(regency, 120) ||
+      !validPrice ||
+      !Array.isArray(amenities) ||
+      amenities.length > 40 ||
+      amenities.some((item) => typeof item !== 'string' || item.trim().length > 120) ||
+      !validOptionalText(photoUrl, 1000) ||
+      !validOptionalText(ownerContact, 80) ||
+      !['top', 'bottom'].includes(labelDirection) ||
+      !hasLatitude ||
+      !hasLongitude ||
+      !coordinates.valid) {
+    return res.status(400).json({
+      message: 'Data lokasi tidak valid. Latitude dan longitude harus berupa angka desimal atau keduanya null.',
+    });
+  }
+
+  try {
+    const [existingRows] = await pool.execute(
+      'SELECT category FROM map_locations WHERE slug = ? LIMIT 1',
+      [slug]
+    );
+    if (existingRows.length && existingRows[0].category !== category) {
+      return res.status(409).json({ message: 'ID lokasi sudah digunakan oleh kategori lain.' });
+    }
+
+    if (category === 'kost') {
+      const [duplicates] = await pool.execute(
+        'SELECT slug FROM map_locations WHERE category = ? AND LOWER(name) = LOWER(?) AND slug <> ? AND is_active = 1 LIMIT 1',
+        [category, name.trim(), slug]
+      );
+      if (duplicates.length) {
+        return res.status(409).json({ message: 'Nama kos tersebut sudah terdaftar.' });
+      }
+    }
+
+    await pool.execute(
+      `INSERT INTO map_locations
+        (slug, name, category, address, plus_code, district, regency, latitude, longitude, price,
+         amenities_json, photo_url, owner_contact, label_direction, needs_pin_verification,
+         geocoding_status, geocoding_reason, geocoding_checked_at, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE
+         name = VALUES(name),
+         category = VALUES(category),
+         address = VALUES(address),
+         plus_code = COALESCE(VALUES(plus_code), plus_code),
+         district = VALUES(district),
+         regency = VALUES(regency),
+         latitude = VALUES(latitude),
+         longitude = VALUES(longitude),
+         price = COALESCE(VALUES(price), price),
+         amenities_json = COALESCE(VALUES(amenities_json), amenities_json),
+         photo_url = COALESCE(VALUES(photo_url), photo_url),
+         owner_contact = COALESCE(VALUES(owner_contact), owner_contact),
+         label_direction = VALUES(label_direction),
+         needs_pin_verification = VALUES(needs_pin_verification),
+         geocoding_status = VALUES(geocoding_status),
+         geocoding_reason = VALUES(geocoding_reason),
+         geocoding_checked_at = VALUES(geocoding_checked_at),
+         is_active = 1`,
+      [
+        slug,
+        name.trim(),
+        category,
+        address.trim(),
+        plusCode?.trim() || null,
+        district?.trim() || null,
+        regency?.trim() || null,
+        coordinates.latitude,
+        coordinates.longitude,
+        price,
+        amenities.length ? JSON.stringify(amenities.map((item) => item.trim()).filter(Boolean)) : null,
+        photoUrl?.trim() || null,
+        ownerContact?.trim() || null,
+        labelDirection,
+        coordinates.latitude == null ? 1 : 0,
+        geocodingStatus,
+        null,
+        coordinates.latitude == null ? null : new Date(),
+      ]
+    );
+    const [rows] = await pool.execute(
+      `SELECT slug, name, category, address, plus_code, district, regency, latitude, longitude,
+              price, amenities_json, photo_url, owner_contact, label_direction,
+              needs_pin_verification, geocoding_status, geocoding_reason, geocoding_checked_at
+       FROM map_locations
+       WHERE slug = ?`,
+      [slug]
+    );
+    const saved = rows[0];
+    return res.json({
+      ...saved,
+      amenities: saved.amenities_json == null
+        ? []
+        : typeof saved.amenities_json === 'string'
+          ? JSON.parse(saved.amenities_json)
+          : saved.amenities_json,
+    });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'ID atau nama lokasi tersebut sudah terdaftar.' });
+    }
+    return next(error);
+  }
+});
+
+app.delete('/api/locations/:slug', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const [result] = await pool.execute(
+      'UPDATE map_locations SET is_active = 0 WHERE slug = ? AND category = ? AND is_active = 1',
+      [req.params.slug, 'kost']
+    );
+    if (!result.affectedRows) {
+      return res.status(404).json({ message: 'Data kos aktif tidak ditemukan.' });
+    }
+    return res.json({ slug: req.params.slug, deleted: true });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.post('/api/bookings', async (req, res, next) => {
   const {
     customerName,
@@ -172,14 +389,12 @@ app.post('/api/bookings', async (req, res, next) => {
   const validMoveDate = /^\d{4}-\d{2}-\d{2}$/.test(moveDate || '') &&
     !Number.isNaN(parsedMoveDate.getTime()) &&
     parsedMoveDate.toISOString().slice(0, 10) === moveDate;
-  const coordinates = [originLat, originLng, destinationLat, destinationLng];
-  const hasCoordinates = coordinates.some((coordinate) => coordinate != null);
-  const validCoordinates = !hasCoordinates || (
-    typeof originLat === 'number' && Number.isFinite(originLat) && originLat >= -90 && originLat <= 90 &&
-    typeof originLng === 'number' && Number.isFinite(originLng) && originLng >= -180 && originLng <= 180 &&
-    typeof destinationLat === 'number' && Number.isFinite(destinationLat) && destinationLat >= -90 && destinationLat <= 90 &&
-    typeof destinationLng === 'number' && Number.isFinite(destinationLng) && destinationLng >= -180 && destinationLng <= 180
-  );
+  const originCoordinates = normalizeCoordinatePair(originLat, originLng);
+  const destinationCoordinates = normalizeCoordinatePair(destinationLat, destinationLng);
+  const validCoordinates = originCoordinates.valid && destinationCoordinates.valid;
+  const hasOriginCoordinates = originCoordinates.latitude != null;
+  const hasDestinationCoordinates = destinationCoordinates.latitude != null;
+  const hasCompleteRoute = hasOriginCoordinates && hasDestinationCoordinates;
   const validDistance = distanceKm == null ||
     (typeof distanceKm === 'number' && Number.isFinite(distanceKm) && distanceKm >= 0 && distanceKm <= 20000);
 
@@ -229,9 +444,14 @@ app.post('/api/bookings', async (req, res, next) => {
     }
 
     const totalPrice = bookingType === 'crew' ? service.base_price : packageItem.price;
-    const storedDistanceKm = hasCoordinates
-      ? calculateDistanceKm(originLat, originLng, destinationLat, destinationLng)
-      : distanceKm ?? null;
+    const storedDistanceKm = hasCompleteRoute
+      ? calculateDistanceKm(
+          originCoordinates.latitude,
+          originCoordinates.longitude,
+          destinationCoordinates.latitude,
+          destinationCoordinates.longitude
+        )
+      : null;
     const [result] = await connection.execute(
       `INSERT INTO bookings
         (booking_type, customer_name, phone, origin_address, destination_address,
@@ -244,10 +464,10 @@ app.post('/api/bookings', async (req, res, next) => {
         phone.trim(),
         originAddress.trim(),
         destinationAddress.trim(),
-        hasCoordinates ? originLat : null,
-        hasCoordinates ? originLng : null,
-        hasCoordinates ? destinationLat : null,
-        hasCoordinates ? destinationLng : null,
+        originCoordinates.latitude,
+        originCoordinates.longitude,
+        destinationCoordinates.latitude,
+        destinationCoordinates.longitude,
         storedDistanceKm,
         moveDate,
         service?.id ?? null,

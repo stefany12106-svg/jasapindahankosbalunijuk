@@ -7,7 +7,10 @@ import {
   ShieldCheck, Truck, UserRound, Users, X
 } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? '/api' : 'http://localhost:4000/api');
+const API_CONNECTION_ERROR =
+  'Tidak dapat menghubungi API. Periksa koneksi, URL API/VITE_API_URL, izin CORS, dan pastikan backend aktif (default: http://localhost:4000).';
 
 const initialServices = [
   { id: 1, name: 'Pick-up ringkas', description: 'Pas untuk barang kos esensial dan beberapa kardus.', vehicle_type: 'Pick-up', base_price: 150000, unit_label: 'per perjalanan' },
@@ -64,21 +67,12 @@ function sameCoordinatePair(first, second) {
       first[0] === second[0] && first[1] === second[1]);
 }
 
-function formatAddressWithPoint(address, point, target, place) {
+function formatAddressWithPoint(point, target, place) {
   const placeAddress = [place?.name, place?.address].filter(Boolean).join(', ');
-  const addressText = String(placeAddress || address || '')
-    .replace(/\s*[·;]\s*titik peta:\s*[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?\s*$/i, '')
-    .replace(/^(?:(?:titik (?:jemput|tujuan)|koordinat):\s*)?[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?$/i, '')
-    .trim();
-
-  if (!Array.isArray(point) || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) {
-    return addressText || `Titik ${target}: belum dipilih`;
-  }
-
-  const coordinateLabel = `${point[0].toFixed(5)}, ${point[1].toFixed(5)}`;
-  return addressText
-    ? `${addressText} · Titik peta: ${coordinateLabel}`
-    : `Titik ${target}: ${coordinateLabel}`;
+  if (placeAddress) return placeAddress;
+  return Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1])
+    ? `Lokasi ${target} dipilih pada peta`
+    : '';
 }
 
 function BrandLogo({ inverse = false }) {
@@ -145,6 +139,8 @@ function App() {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState('');
   const [updatingBookingId, setUpdatingBookingId] = useState('');
+  const [mapLocations, setMapLocations] = useState([]);
+  const [mapLocationsError, setMapLocationsError] = useState('');
 
   function completeLogin(data, role) {
     localStorage.removeItem('pt_admin_token');
@@ -187,8 +183,9 @@ function App() {
       }
 
       completeLogin(data, selectedRole);
-    } catch {
-      setLoginError('Tidak dapat terhubung ke server. Pastikan API aktif lalu coba lagi.');
+    } catch (error) {
+      console.error('Permintaan login ke API gagal.', error);
+      setLoginError(API_CONNECTION_ERROR);
     } finally {
       setLoginLoading(false);
     }
@@ -217,8 +214,9 @@ function App() {
       }
 
       completeLogin(data, 'user');
-    } catch {
-      setLoginError('Tidak dapat terhubung ke server. Pastikan API aktif lalu coba lagi.');
+    } catch (error) {
+      console.error('Permintaan pendaftaran ke API gagal.', error);
+      setLoginError(API_CONNECTION_ERROR);
     } finally {
       setLoginLoading(false);
     }
@@ -233,6 +231,8 @@ function App() {
     setSessionLoading(false);
     setBookings([]);
     setBookingsError('');
+    setMapLocations([]);
+    setMapLocationsError('');
     setLoginError('');
     setSessionError('');
     setForm({ customerName: '', phone: '', originAddress: '', destinationAddress: '', moveDate: '', notes: '' });
@@ -250,6 +250,8 @@ function App() {
     setActiveView('home');
     setBookings([]);
     setBookingsError('');
+    setMapLocations([]);
+    setMapLocationsError('');
     setLoginError(message);
     setShowAuthPanel(true);
     setSelectedRole(authSession?.role === 'admin' ? 'admin' : 'user');
@@ -337,6 +339,40 @@ function App() {
     };
   }, [authToken, authRole, activeView]);
 
+  useEffect(() => {
+    if (!authToken || sessionLoading || sessionError) return undefined;
+
+    let active = true;
+    async function loadMapLocations() {
+      setMapLocationsError('');
+      try {
+        const response = await fetch(`${API_URL}/locations`, {
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 401 || response.status === 403) {
+          if (active) expireAdminSession(data.message || 'Sesi berakhir. Silakan masuk kembali.');
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(data.message || data.error || 'Gagal memuat titik lokasi tersimpan.');
+        }
+        if (!Array.isArray(data)) {
+          throw new Error('Respons lokasi dari server tidak valid.');
+        }
+        if (active) setMapLocations(data);
+      } catch (error) {
+        if (active) setMapLocationsError(error.message || 'Gagal memuat titik lokasi tersimpan.');
+      }
+    }
+
+    loadMapLocations();
+    return () => {
+      active = false;
+    };
+  }, [authToken, sessionError, sessionLoading]);
+
   async function updateBookingStatus(id, status) {
     setUpdatingBookingId(String(id));
     setBookingsError('');
@@ -369,6 +405,74 @@ function App() {
     }
   }
 
+  async function saveMapLocation(place, coordinates) {
+    if (!authToken || authRole !== 'admin') {
+      throw new Error('Hanya admin yang dapat menyimpan pin lokasi.');
+    }
+
+    const latitude = coordinates?.[0] ?? (place.lat === '' || place.lat == null ? null : Number(place.lat));
+    const longitude = coordinates?.[1] ?? (place.lng === '' || place.lng == null ? null : Number(place.lng));
+    const response = await fetch(`${API_URL}/locations/${encodeURIComponent(place.id)}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: place.name,
+        category: place.category,
+        address: place.address,
+        plusCode: place.plusCode || null,
+        district: place.district || null,
+        regency: place.regency || null,
+        latitude,
+        longitude,
+        price: place.price == null || place.price === '' ? null : Number(place.price),
+        amenities: Array.isArray(place.amenities)
+          ? place.amenities
+          : String(place.amenitiesText || '').split(/[,;\n]/).map((item) => item.trim()).filter(Boolean),
+        photoUrl: place.photoUrl || null,
+        ownerContact: place.ownerContact || null,
+        labelDirection: place.labelDirection || 'top',
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401 || response.status === 403) {
+      expireAdminSession(data.message || 'Sesi admin berakhir. Silakan masuk kembali.');
+      throw new Error(data.message || 'Sesi admin berakhir. Silakan masuk kembali.');
+    }
+    if (!response.ok) {
+      throw new Error(data.message || data.error || 'Pin lokasi gagal disimpan.');
+    }
+    setMapLocations((current) => [
+      ...current.filter((location) => location.slug !== data.slug),
+      data,
+    ]);
+    setMapLocationsError('');
+    return data;
+  }
+
+  async function deleteMapLocation(place) {
+    if (!authToken || authRole !== 'admin') {
+      throw new Error('Hanya admin yang dapat menghapus data kos.');
+    }
+
+    const response = await fetch(`${API_URL}/locations/${encodeURIComponent(place.id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      expireAdminSession(data.message || 'Sesi admin berakhir. Silakan masuk kembali.');
+      throw new Error(data.message || 'Sesi admin berakhir. Silakan masuk kembali.');
+    }
+    if (!response.ok) {
+      throw new Error(data.message || data.error || 'Data kos gagal dihapus.');
+    }
+    setMapLocations((current) => current.filter((location) => location.slug !== data.slug));
+  }
+
 const [apiWarning, setApiWarning] = useState('');
 const [notice, setNotice] = useState('');
 const [submitting, setSubmitting] = useState(false);
@@ -386,20 +490,23 @@ const [submitting, setSubmitting] = useState(false);
         ? current
         : nextRoute
     );
+    if (target === 'reset') {
+      setModeTitik('pickup');
+      setForm((previous) => ({
+        ...previous,
+        originAddress: '',
+        destinationAddress: '',
+        distanceKm: null,
+      }));
+      return;
+    }
+
     setForm((previous) => {
       const originAddress = target === 'pickup'
-        ? place
-          ? formatAddressWithPoint(previous.originAddress, nextRoute.pickup, 'jemput', place)
-          : nextRoute.pickup
-            ? formatAddressWithPoint(previous.originAddress, nextRoute.pickup, 'jemput')
-            : previous.originAddress
+        ? formatAddressWithPoint(nextRoute.pickup, 'jemput', place)
         : previous.originAddress;
       const destinationAddress = target === 'destination'
-        ? place
-          ? formatAddressWithPoint(previous.destinationAddress, nextRoute.destination, 'tujuan', place)
-          : nextRoute.destination
-            ? formatAddressWithPoint(previous.destinationAddress, nextRoute.destination, 'tujuan')
-            : previous.destinationAddress
+        ? formatAddressWithPoint(nextRoute.destination, 'tujuan', place)
         : previous.destinationAddress;
 
       if (previous.distanceKm === nextRoute.distanceKm &&
@@ -988,7 +1095,7 @@ const [submitting, setSubmitting] = useState(false);
               <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-.03em] text-forest sm:text-4xl">Yuk, bikin pindahanmu terasa ringan.</h1>
               <p className="mt-4 text-sm leading-6 text-[#788178]">Isi detail pindahan kos. Tim kami akan menghubungi untuk memastikan semuanya pas.</p>
             </div>
-            <div className="mt-8 grid gap-8 lg:grid-cols-[.75fr_1.25fr] lg:gap-12">
+            <div className="mt-8 grid gap-8">
             <div className="pt-3"><span className="eyebrow">PEMESANAN MUDAH</span><h2 className="mt-4 font-display text-2xl font-semibold leading-tight tracking-[-.03em] text-forest sm:text-3xl">Kami temani sampai tujuan.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-[#788178]">Lengkapi kontak, jadwal, dan titik lokasi. Tim kami akan menghubungi untuk mengonfirmasi kebutuhan pindahanmu.</p>
               <div className="mt-8 grid gap-4">{[[<ShieldCheck size={17} />, 'Harga dikonfirmasi sebelum jalan'], [<Users size={17} />, 'Bisa tanya dulu tanpa komitmen'], [<MapPin size={17} />, 'Fokus area Balunijuk & sekitar']].map(([icon, text]) => <div key={text} className="flex items-center gap-3 text-xs font-medium text-[#6f7a70]"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#e9eee5] text-moss">{icon}</span>{text}</div>)}</div>
               <div className="mt-10 rounded-2xl bg-[#f0eee7] p-4"><p className="text-xs leading-5 text-[#788178]">Sudah siap pindah? Pilih tanggal dulu, sisanya bisa kita obrolkan bersama.</p></div>
@@ -1005,10 +1112,15 @@ const [submitting, setSubmitting] = useState(false);
                 <label className="field-label sm:col-span-2">Alamat jemput<input required maxLength="500" name="originAddress" value={form.originAddress} onChange={updateForm} placeholder="Nama kos, jalan, dan patokan" className="field-input" /></label>
                 <label className="field-label sm:col-span-2">Alamat tujuan<input required maxLength="500" name="destinationAddress" value={form.destinationAddress} onChange={updateForm} placeholder="Alamat tujuan pindahan" className="field-input" /></label>
                 <div className="min-w-0 sm:col-span-2">
-                  <p className="mb-2 text-[10px] leading-5 text-[#788178]">Klik peta, geser pin, atau pilih nama tempat untuk mengisi alamat dan titik rute. Koordinat juga bisa diketik dalam format lat, lng.</p>
+                  <p className="mb-2 text-[10px] leading-5 text-[#788178]">Pilih titik jemput, lalu titik tujuan dari daftar atau langsung pada peta. Pin dapat digeser untuk menyesuaikan lokasi.</p>
                   <MapBalunijuk
                     rutePeta={rutePeta}
                     modeTitik={modeTitik}
+                    databaseLocations={mapLocations}
+                    locationsError={mapLocationsError}
+                    isAdmin={authRole === 'admin'}
+                    onSaveLocation={saveMapLocation}
+                    onDeleteLocation={deleteMapLocation}
                     onRuteBerubah={handleRuteBerubah}
                     onModeTitikChange={setModeTitik}
                   />
